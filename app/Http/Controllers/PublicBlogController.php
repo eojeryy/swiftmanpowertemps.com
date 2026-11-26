@@ -12,7 +12,7 @@ class PublicBlogController extends Controller
         $posts = BlogPost::where('status', 'published')
             ->orderByDesc('published_at')
             ->orderByDesc('created_at')
-            ->paginate(9);
+            ->paginate(BlogPost::PER_PAGE);
 
         abort_if($posts->currentPage() > 1 && $posts->isEmpty(), 404);
 

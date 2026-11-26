@@ -6,6 +6,13 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="google-site-verification" content="OCWzSYOMci7_QyXL72XgXB_42_7yRWD7e2PveD6i7iA" />
 
+    <script async src="https://www.googletagmanager.com/gtm.js?id=GTM-NTPGNP2N"></script>
+    <script>
+        window.dataLayer = window.dataLayer || [];
+        function gtag(){dataLayer.push(arguments);}
+        gtag('js', new Date());
+    </script>
+
     @include('layouts.partials.seo')
 
     <!-- Fav Icon -->

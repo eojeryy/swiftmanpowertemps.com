@@ -53,4 +53,41 @@ class JobDiscoveryTest extends TestCase
             ->assertDontSee('/super-admin/')->assertDontSee('/employee/sign-in');
         $this->assertNotFalse(simplexml_load_string($response->getContent()));
     }
+
+    public function test_sitemap_reflects_blog_seo_edits_current_slugs_and_public_pagination(): void
+    {
+        $this->travelTo(now()->startOfSecond());
+        $data = ['title' => 'Hiring guide', 'category' => 'Hiring', 'excerpt' => 'Tips', 'content' => 'Hiring tips.', 'status' => 'published', 'published_at' => now()];
+        $post = BlogPost::create($data + ['slug' => 'original-hiring-guide']);
+        for ($index = 1; $index <= BlogPost::PER_PAGE; $index++) {
+            BlogPost::create($data + ['slug' => 'hiring-guide-'.$index]);
+        }
+        BlogPost::create(array_merge($data, ['slug' => 'draft-guide', 'status' => 'draft']));
+
+        $this->travel(1)->day();
+        $post->update(['slug' => 'post-jobs-online-canada', 'seo_title' => 'Post jobs online in Canada']);
+        $response = $this->get(route('seo.sitemap'))->assertOk()
+            ->assertSee(route('blog.details.show', $post), false)
+            ->assertSee(route('blog.grid', ['page' => 2]), false)
+            ->assertDontSee('/blog-details/original-hiring-guide', false)
+            ->assertDontSee('/blog-details/draft-guide', false)
+            ->assertDontSee('?page=3', false);
+
+        $xml = simplexml_load_string($response->getContent());
+        $this->assertNotFalse($xml);
+        $urls = [];
+        foreach ($xml->url as $url) {
+            $urls[(string) $url->loc] = $url;
+        }
+        $modified = $post->fresh()->updated_at->toAtomString();
+        $this->assertSame($modified, (string) $urls[route('blog.details.show', $post)]->lastmod);
+        $this->assertSame($modified, (string) $urls[route('blog.grid')]->lastmod);
+        $this->assertSame($modified, (string) $urls[route('blog.grid', ['page' => 2])]->lastmod);
+
+        $post->update(['status' => 'draft']);
+        $this->get(route('seo.sitemap'))->assertOk()
+            ->assertDontSee(route('blog.details.show', $post), false)
+            ->assertDontSee('?page=2', false);
+        $this->travelBack();
+    }
 }

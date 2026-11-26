@@ -23,6 +23,8 @@ use Illuminate\Database\Eloquent\Model;
 ])]
 class BlogPost extends Model
 {
+    public const PER_PAGE = 9;
+
     public function getRouteKeyName(): string
     {
         return 'slug';

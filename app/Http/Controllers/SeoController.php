@@ -13,15 +13,27 @@ class SeoController extends Controller
         $pages = collect([
             'home', 'about.company', 'about.team', 'why.choose.us', 'how.we.work',
             'recruitment.processes', 'staffing.solutions', 'contact', 'employee.overview',
-            'employer.overview', 'faq', 'place.job', 'apply.now', 'job.openings', 'blog.grid',
+            'employer.overview', 'faq', 'place.job', 'apply.now', 'job.openings',
         ])->map(fn ($name) => ['url' => route($name), 'modified' => null]);
 
         foreach (JobOpening::where('status', 'active')->get(['slug', 'updated_at']) as $job) {
             $pages->push(['url' => route('job.details.show', $job), 'modified' => $job->updated_at?->toAtomString()]);
         }
 
-        foreach (BlogPost::where('status', 'published')->get(['slug', 'updated_at']) as $post) {
-            $pages->push(['url' => route('blog.details.show', $post), 'modified' => $post->updated_at?->toAtomString()]);
+        $posts = BlogPost::where('status', 'published')->get(['slug', 'updated_at', 'published_at', 'created_at']);
+        $latestBlogChange = $posts->max(fn ($post) => ($post->updated_at ?? $post->published_at ?? $post->created_at)?->toAtomString());
+        $pages->push(['url' => route('blog.grid'), 'modified' => $latestBlogChange]);
+
+        // Keep these URLs aligned with the public blog's pagination and canonical URLs.
+        for ($page = 2; $page <= (int) ceil($posts->count() / BlogPost::PER_PAGE); $page++) {
+            $pages->push(['url' => route('blog.grid', ['page' => $page]), 'modified' => $latestBlogChange]);
+        }
+
+        foreach ($posts as $post) {
+            $pages->push([
+                'url' => route('blog.details.show', $post),
+                'modified' => ($post->updated_at ?? $post->published_at ?? $post->created_at)?->toAtomString(),
+            ]);
         }
 
         return response()->view('seo.sitemap', ['pages' => $pages])
