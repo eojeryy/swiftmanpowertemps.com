@@ -149,12 +149,16 @@
     .richtext-editor {
         background: #fff;
         min-height: 150px;
+        max-height: min(60vh, 480px);
+        overflow-y: auto;
+        overscroll-behavior: contain;
         outline: none;
         padding: 16px;
     }
 
     .richtext-editor[data-size="sm"] {
         min-height: 120px;
+        max-height: min(40vh, 220px);
     }
 
     .richtext-editor[data-size="lg"] {
