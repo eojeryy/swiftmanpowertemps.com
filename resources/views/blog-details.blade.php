@@ -36,7 +36,7 @@
     <div class="auto-container blog-reading-layout">
         <article class="blog-reading-content" aria-label="{{ $post->title }}">
             <img class="blog-cover" src="{{ asset($post->image_path ?: 'assets/images/news/news-1.jpg') }}" alt="{{ $post->image_path ? ($post->image_alt ?: '') : '' }}" width="900" height="500" fetchpriority="high">
-            <div class="blog-rich-content">{!! \App\Support\RichText::html($post->content) !!}</div>
+            <div class="blog-rich-content">{!! \App\Support\RichText::html($post->content, editorialLinks: true) !!}</div>
             <div class="blog-article-footer">
 <p>Looking for support with your next step? Our Calgary team works with employers and job seekers to understand their needs.</p>
 <a class="swift-text-link" href="{{ route('contact') }}">Talk to our team <span aria-hidden="true">→</span>

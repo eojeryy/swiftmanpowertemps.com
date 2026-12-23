@@ -4,7 +4,7 @@
     const escapeHtml = value => {
         const node = document.createElement('div');
         node.textContent = value;
-        return node.innerHTML;
+        return node.innerHTML.replace(/"/g, '&quot;');
     };
     function sync(wrapper) {
         const editor = wrapper.querySelector('.richtext-editor');
@@ -13,15 +13,47 @@
     function toolbarState(wrapper) {
         wrapper.querySelectorAll('[data-command]').forEach(button => {
             let active = false;
-            try { active = document.queryCommandState(button.dataset.command); } catch (_) { /* Command is not supported. */ }
+            try {
+                active = button.dataset.command === 'formatBlock'
+                    ? document.queryCommandValue('formatBlock').toLowerCase() === button.dataset.commandValue
+                    : document.queryCommandState(button.dataset.command);
+            } catch (_) { /* Command is not supported. */ }
             button.classList.toggle('is-active', active);
             button.setAttribute('aria-pressed', String(active));
         });
+    }
+    function linkUrl(input) {
+        let value = input.trim();
+        if (/^(\/(?!\/)|#)[^\s\\]*$/.test(value)) return value;
+        if (/^[\/\\#]/.test(value)) throw new Error('Unsupported link');
+        if (/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value)) value = `mailto:${value}`;
+        if (/^mailto:[^\s@]+@[^\s@]+\.[^\s@]+$/i.test(value)) return value;
+        if (/^tel:\+?[0-9().-]+$/i.test(value)) return value;
+        if (!/^[a-z][a-z0-9+.-]*:/i.test(value)) value = `https://${value}`;
+        const url = new URL(value);
+        if (!['https:', 'http:'].includes(url.protocol) || !url.hostname) throw new Error('Unsupported link');
+        return url.href;
     }
     wrappers.forEach(wrapper => {
         const source = wrapper.querySelector('.richtext-source');
         const editor = wrapper.querySelector('.richtext-editor');
         const label = document.querySelector(`label[for="${source.id}"]`);
+        let savedRange = null;
+        const saveSelection = () => {
+            const selection = window.getSelection();
+            if (selection.rangeCount && editor.contains(selection.anchorNode) && editor.contains(selection.focusNode)) {
+                savedRange = selection.getRangeAt(0).cloneRange();
+            }
+        };
+        const restoreSelection = () => {
+            editor.focus();
+            if (savedRange && editor.contains(savedRange.commonAncestorContainer)) {
+                const selection = window.getSelection();
+                selection.removeAllRanges();
+                selection.addRange(savedRange);
+            }
+        };
+        document.addEventListener('selectionchange', saveSelection);
         editor.innerHTML = !source.value ? '' : /<[a-z][\s\S]*>/i.test(source.value) ? source.value : source.value.split(/\n{2,}/).map(p => `<p>${escapeHtml(p).replace(/\n/g, '<br>')}</p>`).join('');
         editor.setAttribute('aria-invalid', source.getAttribute('aria-invalid') || 'false');
         if (source.hasAttribute('aria-describedby')) editor.setAttribute('aria-describedby', source.getAttribute('aria-describedby'));
@@ -42,22 +74,41 @@
         wrapper.querySelectorAll('[data-command], [data-richtext-link]').forEach(button => {
             button.addEventListener('mousedown', event => event.preventDefault());
             button.addEventListener('click', () => {
-                editor.focus();
+                restoreSelection();
                 if (button.hasAttribute('data-richtext-link')) {
-                    const value = window.prompt('Enter a full link URL (https://…)');
+                    const selection = window.getSelection();
+                    const node = selection.anchorNode;
+                    const anchor = (node?.nodeType === Node.ELEMENT_NODE ? node : node?.parentElement)?.closest('a');
+                    if (selection.isCollapsed && anchor && editor.contains(anchor)) {
+                        const range = document.createRange();
+                        range.selectNodeContents(anchor);
+                        selection.removeAllRanges();
+                        selection.addRange(range);
+                    }
+                    saveSelection();
+                    const value = window.prompt('Enter a website URL, /page, #section, email, or tel: number', anchor?.getAttribute('href') || '');
                     if (value === null || !value.trim()) return;
+                    let url;
                     try {
-                        const url = new URL(value.trim());
-                        if (!['https:', 'http:', 'mailto:', 'tel:'].includes(url.protocol)) throw new Error('Unsupported link');
-                        document.execCommand('createLink', false, url.href);
+                        url = linkUrl(value);
                     } catch (_) {
-                        window.alert('Please enter a valid https, http, email, or phone link.');
+                        window.alert('Please enter a valid website URL, internal path, email address, or tel: number.');
                         return;
+                    }
+                    restoreSelection();
+                    if (window.getSelection().isCollapsed) {
+                        const text = window.prompt('Enter the text to display for this link', value.trim());
+                        if (text === null || !text.trim()) return;
+                        restoreSelection();
+                        document.execCommand('insertHTML', false, `<a href="${escapeHtml(url)}">${escapeHtml(text.trim())}</a>`);
+                    } else {
+                        document.execCommand('createLink', false, url);
                     }
                 } else {
                     document.execCommand(button.dataset.command, false, button.dataset.commandValue);
                 }
                 sync(wrapper);
+                saveSelection();
                 toolbarState(wrapper);
             });
         });

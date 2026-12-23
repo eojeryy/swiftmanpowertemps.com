@@ -41,6 +41,26 @@ class RichTextTest extends TestCase
         $this->assertStringNotContainsString('href="https://"', $html);
     }
 
+    public function test_headings_and_safe_internal_and_phone_links_survive_sanitizing(): void
+    {
+        $input = '<h1>Overview</h1><h2>Section</h2><h3>Details</h3><a href="/job-openings">Jobs</a><a href="#details">Details</a><a href="tel:+15878992598">Call</a><a href="/\\evil.example">Bad</a>';
+        $html = RichText::html($input);
+        $this->assertStringContainsString('<h1>Overview</h1><h2>Section</h2><h3>Details</h3>', $html);
+        $this->assertStringContainsString('<a href="/job-openings">Jobs</a>', $html);
+        $this->assertStringContainsString('<a href="#details">Details</a>', $html);
+        $this->assertStringContainsString('href="tel:+15878992598"', $html);
+        $this->assertStringNotContainsString('href="/\\evil.example"', $html);
+        $this->assertStringContainsString("Overview\nSection\nDetails\n", RichText::plainText($input));
+        $this->assertSame($html, RichText::html($html));
+    }
+
+    public function test_editorial_links_do_not_add_nofollow_but_untrusted_links_still_do(): void
+    {
+        $input = '<a href="https://example.com">Example</a>';
+        $this->assertStringContainsString('rel="noopener noreferrer"', RichText::html($input, editorialLinks: true));
+        $this->assertStringContainsString('rel="nofollow noopener noreferrer"', RichText::html($input));
+    }
+
     public function test_encoded_protocols_and_malformed_markup_cannot_escape_the_allowlist(): void
     {
         foreach ([

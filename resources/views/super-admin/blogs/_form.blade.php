@@ -38,6 +38,7 @@
                     <button type="button" data-command="underline" aria-label="Underline"><u>U</u></button>
                     <button type="button" data-command="insertUnorderedList" aria-label="Bullet list">&bull; List</button>
                     <button type="button" data-richtext-link aria-label="Insert link">Link</button>
+                    <button type="button" data-command="unlink" aria-label="Remove link">Unlink</button>
                 </div>
                 <div class="richtext-editor" id="excerpt-editor" contenteditable="true" role="textbox" aria-multiline="true" aria-required="true" aria-labelledby="excerpt-label" data-size="sm" data-placeholder="Write a short excerpt..."></div>
                 <textarea id="excerpt" class="richtext-source" name="excerpt" rows="4" required aria-invalid="{{ $errors->has('excerpt') ? 'true' : 'false' }}" @if($errors->has('excerpt')) aria-describedby="excerpt-error" @endif>{{ \App\Support\RichText::html(old('excerpt', $post->excerpt)) }}</textarea>
@@ -49,6 +50,10 @@
             <label id="content-label" for="content">Full content</label>
             <div class="richtext-wrap" data-richtext>
                 <div class="richtext-toolbar">
+                    <button type="button" data-command="formatBlock" data-command-value="p" aria-label="Paragraph">P</button>
+                    <button type="button" data-command="formatBlock" data-command-value="h1" aria-label="Heading 1">H1</button>
+                    <button type="button" data-command="formatBlock" data-command-value="h2" aria-label="Heading 2">H2</button>
+                    <button type="button" data-command="formatBlock" data-command-value="h3" aria-label="Heading 3">H3</button>
                     <button type="button" data-command="bold" aria-label="Bold">B</button>
                     <button type="button" data-command="italic" aria-label="Italic"><em>I</em></button>
                     <button type="button" data-command="underline" aria-label="Underline"><u>U</u></button>
@@ -56,7 +61,9 @@
                     <button type="button" data-command="insertOrderedList" aria-label="Number list">1. List</button>
                     <button type="button" data-command="formatBlock" data-command-value="blockquote" aria-label="Quote">Quote</button>
                     <button type="button" data-richtext-link aria-label="Insert link">Link</button>
+                    <button type="button" data-command="unlink" aria-label="Remove link">Unlink</button>
                 </div>
+                <small class="field-note">The blog title is already the page's H1. Use H2 for sections and H3 for subsections; select text before adding a link.</small>
                 <div class="richtext-editor" id="content-editor" contenteditable="true" role="textbox" aria-multiline="true" aria-required="true" aria-labelledby="content-label" data-size="lg" data-placeholder="Write the full blog content..."></div>
                 <textarea id="content" class="richtext-source" name="content" rows="14" required aria-invalid="{{ $errors->has('content') ? 'true' : 'false' }}" @if($errors->has('content')) aria-describedby="content-error" @endif>{{ \App\Support\RichText::html(old('content', $post->content)) }}</textarea>
                 @error('content')<p class="workspace-field-error" id="content-error">{{ $message }}</p>@enderror

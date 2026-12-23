@@ -60,6 +60,23 @@ class BlogSeoPublishingTest extends TestCase
         $this->assertDatabaseCount('blog_posts', 1);
     }
 
+    public function test_editor_headings_and_links_survive_saving_editing_and_publication(): void
+    {
+        $content = '<h1>Overview</h1><h2>Find work</h2><h3>Next steps</h3><p><a href="/job-openings">Browse jobs</a> <a href="https://example.com/guide">Read the guide</a></p>';
+        $this->get(route('super-admin.blogs.create'))->assertOk()
+            ->assertSee('data-command-value="h1"', false)
+            ->assertSee('data-command-value="h2"', false)
+            ->assertSee('data-command-value="h3"', false)
+            ->assertSee('data-command="unlink"', false);
+        $this->post(route('super-admin.blogs.store'), $this->postData(['content' => $content]))->assertSessionHasNoErrors();
+        $post = BlogPost::firstOrFail();
+        $this->get(route('super-admin.blogs.edit', $post))->assertOk()->assertSee(e('<h1>Overview</h1>'), false);
+        $this->get(route('blog.details.show', $post))->assertOk()
+            ->assertSee('<h1>Overview</h1><h2>Find work</h2><h3>Next steps</h3>', false)
+            ->assertSee('<a href="/job-openings">Browse jobs</a>', false)
+            ->assertSee('<a href="https://example.com/guide" rel="noopener noreferrer" target="_blank">Read the guide</a>', false);
+    }
+
     public function test_blank_slug_is_generated_and_title_changes_preserve_it(): void
     {
         $data = $this->postData(['slug' => null]);
